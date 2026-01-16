@@ -3,7 +3,6 @@
  */
 
 import { create } from 'zustand';
-import { backendClient } from '../utils/backend';
 import type { PatchSet } from '../types/protocol';
 import { parseSlashCommand, buildCommandPrompt, type CommandContext } from '../utils/ai-commands';
 
@@ -44,7 +43,7 @@ export const useAIStore = create<AIState>((set, get) => ({
   generatedPatches: [],
 
   // Send a message to AI
-  sendMessage: async (content: string, options?: { hasSlashCommand?: boolean }) => {
+  sendMessage: async (content: string) => {
     // Get context for slash commands
     const { useWorkspaceStore } = await import('./workspace');
     const workspaceState = useWorkspaceStore.getState();
@@ -134,7 +133,7 @@ export const useAIStore = create<AIState>((set, get) => ({
   },
 
   // Start composer mode with a task
-  startComposer: async (task: string) => {
+  startComposer: async (_task: string) => {
     set({
       composerMode: true,
       composerPlan: [],
@@ -153,7 +152,7 @@ export const useAIStore = create<AIState>((set, get) => ({
   },
 
   // Generate a patch for a composer step
-  generatePatch: async (step: number): Promise<PatchSet | null> => {
+  generatePatch: async (_step: number): Promise<PatchSet | null> => {
     // In production, this would call your AI backend to generate actual patches
     // For now, return null (mock)
     return null;

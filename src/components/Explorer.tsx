@@ -17,6 +17,22 @@ export default function Explorer({}: ExplorerProps) {
   const [newName, setNewName] = useState('');
   const [creatingItem, setCreatingItem] = useState<{ parentPath: string; isDir: boolean } | null>(null);
 
+  const handleCreate = async (parentPath: string, isDir: boolean, name?: string) => {
+    const itemName = name || newName.trim();
+    if (!itemName) return;
+    
+    try {
+      await createFile(parentPath, itemName, isDir);
+      setCreatingItem(null);
+      setNewName('');
+      // Expand parent directory
+      setExpandedPaths(new Set([...expandedPaths, parentPath]));
+    } catch (error) {
+      console.error('Failed to create item:', error);
+      alert(`Failed to create ${isDir ? 'folder' : 'file'}: ${error}`);
+    }
+  };
+
   const toggleExpanded = (path: string) => {
     const newExpanded = new Set(expandedPaths);
     if (newExpanded.has(path)) {
@@ -30,20 +46,6 @@ export default function Explorer({}: ExplorerProps) {
   const handleContextMenu = (e: React.MouseEvent, path: string, isDir: boolean) => {
     e.preventDefault();
     setContextMenu({ x: e.clientX, y: e.clientY, path, isDir });
-  };
-
-  const handleCreate = async (parentPath: string, isDir: boolean) => {
-    const name = prompt(`Enter ${isDir ? 'folder' : 'file'} name:`);
-    if (name && name.trim()) {
-      try {
-        await createFile(parentPath, name.trim(), isDir);
-        // Expand parent directory
-        setExpandedPaths(new Set([...expandedPaths, parentPath]));
-      } catch (error) {
-        alert(`Failed to create ${isDir ? 'folder' : 'file'}: ${error}`);
-      }
-    }
-    setCreatingItem(null);
   };
 
   const handleRename = async (oldPath: string) => {
@@ -166,9 +168,13 @@ export default function Explorer({}: ExplorerProps) {
               onBlur={() => setCreatingItem(null)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
-                  handleCreate(creatingItem.parentPath, creatingItem.isDir);
+                  const name = e.currentTarget.value.trim();
+                  if (name) {
+                    handleCreate(creatingItem.parentPath, creatingItem.isDir, name);
+                  }
                 } else if (e.key === 'Escape') {
                   setCreatingItem(null);
+                  setNewName('');
                 }
               }}
               onChange={(e) => setNewName(e.target.value)}

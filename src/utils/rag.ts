@@ -4,7 +4,7 @@
  */
 
 import { invoke } from '@tauri-apps/api/core';
-import useSettingsStore from '../stores/settings';
+import { useSettingsStore } from '../stores/settings';
 
 export interface CodeChunk {
   id: string;

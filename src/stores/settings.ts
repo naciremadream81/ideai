@@ -28,6 +28,8 @@ export interface EditorSettings {
   minimap: boolean;
   lineNumbers: boolean;
   theme: 'dark' | 'light';
+  autoSave: 'off' | 'afterDelay' | 'onFocusChange' | 'onWindowChange'; // VS Code-like auto-save options
+  autoSaveDelay: number; // Delay in milliseconds for 'afterDelay' mode
 }
 
 export interface TerminalSettings {
@@ -50,6 +52,8 @@ const defaultSettings: AppSettings = {
     minimap: true,
     lineNumbers: true,
     theme: 'dark',
+    autoSave: 'off', // Default: manual save (user saves with Ctrl/Cmd+S)
+    autoSaveDelay: 1000, // 1 second delay for 'afterDelay' mode
   },
   ai: {
     provider: 'ollama',

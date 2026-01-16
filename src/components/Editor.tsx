@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
 import { useWorkspaceStore } from '../stores/workspace';
-import useSettingsStore from '../stores/settings';
+import { useSettingsStore } from '../stores/settings';
 
 export type SplitDirection = 'horizontal' | 'vertical' | null;
 
@@ -25,9 +25,12 @@ export default function EditorComponent() {
   const saveFile = useWorkspaceStore((state) => state.saveFile);
   
   // Settings
-  const fontSize = useSettingsStore((state) => state.fontSize);
-  const tabSize = useSettingsStore((state) => state.tabSize);
-  const wordWrap = useSettingsStore((state) => state.wordWrap);
+  const editorSettings = useSettingsStore((state: { editor: any }) => state.editor);
+  const fontSize = editorSettings.fontSize;
+  const tabSize = editorSettings.tabSize;
+  const wordWrap = editorSettings.wordWrap;
+  const autoSave = editorSettings.autoSave;
+  const autoSaveDelay = editorSettings.autoSaveDelay;
   
   // Split state
   const [splitDirection, setSplitDirection] = useState<SplitDirection>(null);
@@ -57,11 +60,78 @@ export default function EditorComponent() {
     }
   }, [openTabs, activeTabId]);
 
+  // Auto-save timer refs
+  const autoSaveTimers = useRef<Map<string, NodeJS.Timeout>>(new Map());
+  const previousActiveTabId = useRef<string | null>(null);
+
   const handleEditorChange = (value: string | undefined, tabId: string) => {
     if (value !== undefined) {
       updateTabContent(tabId, value);
+      
+      // Handle auto-save based on settings
+      if (autoSave === 'afterDelay') {
+        // Clear existing timer for this tab
+        const existingTimer = autoSaveTimers.current.get(tabId);
+        if (existingTimer) {
+          clearTimeout(existingTimer);
+        }
+        
+        // Set new timer
+        const timer = setTimeout(() => {
+          const tab = openTabs.find(t => t.id === tabId);
+          if (tab && tab.isDirty) {
+            saveFile(tabId).catch(err => {
+              console.error('Auto-save failed:', err);
+            });
+          }
+          autoSaveTimers.current.delete(tabId);
+        }, autoSaveDelay);
+        
+        autoSaveTimers.current.set(tabId, timer);
+      }
     }
   };
+
+  // Cleanup timers on unmount
+  useEffect(() => {
+    return () => {
+      autoSaveTimers.current.forEach(timer => clearTimeout(timer));
+      autoSaveTimers.current.clear();
+    };
+  }, []);
+
+  // Handle auto-save on focus change
+  useEffect(() => {
+    if (autoSave === 'onFocusChange') {
+      const handleBlur = () => {
+        const activeTab = openTabs.find(t => t.id === activeTabId);
+        if (activeTab && activeTab.isDirty) {
+          saveFile(activeTabId!).catch(err => {
+            console.error('Auto-save failed:', err);
+          });
+        }
+      };
+      
+      window.addEventListener('blur', handleBlur);
+      return () => window.removeEventListener('blur', handleBlur);
+    }
+  }, [autoSave, activeTabId, openTabs, saveFile]);
+
+  // Handle auto-save on window change (when tab becomes inactive)
+  useEffect(() => {
+    if (autoSave === 'onWindowChange') {
+      if (previousActiveTabId.current && previousActiveTabId.current !== activeTabId) {
+        const previousTab = openTabs.find(t => t.id === previousActiveTabId.current);
+        if (previousTab && previousTab.isDirty) {
+          saveFile(previousActiveTabId.current).catch(err => {
+            console.error('Auto-save failed:', err);
+          });
+        }
+      }
+      
+      previousActiveTabId.current = activeTabId;
+    }
+  }, [activeTabId, openTabs, autoSave, saveFile]);
 
   const handleSplit = (direction: 'horizontal' | 'vertical') => {
     if (splitDirection === null) {
@@ -116,7 +186,7 @@ export default function EditorComponent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeTabId]);
 
-  const renderEditorGroup = (group: EditorGroup, index: number) => {
+  const renderEditorGroup = (group: EditorGroup, _index?: number) => {
     const groupTabs = openTabs.filter(t => group.tabs.includes(t.id));
     const activeTab = groupTabs.find(t => t.id === (group.activeTabId || group.tabs[0]));
 
@@ -139,7 +209,7 @@ export default function EditorComponent() {
                 ));
               }}
             >
-              <span className="text-sm mr-2 truncate max-w-xs">{tab.name || tab.path.split('/').pop()}</span>
+              <span className="text-sm mr-2 truncate max-w-xs">{tab.path.split('/').pop() || 'Untitled'}</span>
               {tab.isDirty && <span className="text-ide-text-dim">●</span>}
               <button
                 className="ml-2 text-ide-text-dim hover:text-ide-text"
@@ -241,7 +311,7 @@ export default function EditorComponent() {
           }}
         />
         <div className="flex-1" style={{ width: `${100 - splitRatio}%` }}>
-          {renderEditorGroup(editorGroups[1], 1)}
+          {renderEditorGroup(editorGroups[1])}
         </div>
       </div>
     );
@@ -277,12 +347,12 @@ export default function EditorComponent() {
           }}
         />
         <div className="flex-1" style={{ height: `${100 - splitRatio}%` }}>
-          {renderEditorGroup(editorGroups[1], 1)}
+          {renderEditorGroup(editorGroups[1])}
         </div>
       </div>
     );
   }
 
   // Single editor view
-  return renderEditorGroup(editorGroups[0], 0);
+  return renderEditorGroup(editorGroups[0]);
 }

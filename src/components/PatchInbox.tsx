@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { useWorkspaceStore } from '../stores/workspace';
-import useSettingsStore from '../stores/settings';
+import { useSettingsStore } from '../stores/settings';
 import DiffViewer from './DiffViewer';
 
 export default function PatchInbox() {
@@ -56,7 +56,7 @@ export default function PatchInbox() {
   // Auto-apply when patches are approved (if enabled)
   useEffect(() => {
     if (ai.autoApplyPatches && pendingPatches.length > 0) {
-      const approvedPatches = patches.filter((p) => p.status === 'approved' && !p.applied);
+      const approvedPatches = patches.filter((p) => p.status === 'approved');
       if (approvedPatches.length > 0) {
         // Show confirmation dialog before auto-applying
         if (!autoApplyConfirmed) {

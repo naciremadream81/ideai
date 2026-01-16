@@ -17,6 +17,29 @@ pub struct FileNode {
     pub children: Option<Vec<FileNode>>,
 }
 
+/// Validate that a path is within the workspace root (prevent path traversal attacks)
+fn validate_workspace_path(workspace_root: &str, target_path: &str) -> Result<PathBuf, String> {
+    let workspace = PathBuf::from(workspace_root);
+    let target = PathBuf::from(target_path);
+    
+    // Resolve both paths to absolute and canonicalize to handle symlinks
+    let workspace_abs = workspace.canonicalize()
+        .map_err(|e| format!("Invalid workspace path: {}", e))?;
+    
+    let target_abs = target.canonicalize()
+        .map_err(|e| format!("Invalid target path: {}", e))?;
+    
+    // Check if target path is within workspace
+    if !target_abs.starts_with(&workspace_abs) {
+        return Err(format!(
+            "Path traversal blocked: '{}' is outside workspace root '{}'",
+            target_path, workspace_root
+        ));
+    }
+    
+    Ok(target_abs)
+}
+
 /// Open a workspace folder and return the root path
 #[command]
 pub fn open_workspace() -> Result<String, String> {
@@ -25,74 +48,87 @@ pub fn open_workspace() -> Result<String, String> {
     Err("Use dialog.open() from frontend to select workspace".to_string())
 }
 
-/// Read a file's content
+/// Read a file's content (validates workspace boundary)
 #[command]
-pub fn read_file(file_path: String) -> Result<String, String> {
-    fs::read_to_string(&file_path).map_err(|e| e.to_string())
+pub fn read_file(workspace_path: String, file_path: String) -> Result<String, String> {
+    let validated_path = validate_workspace_path(&workspace_path, &file_path)?;
+    fs::read_to_string(&validated_path).map_err(|e| format!("Failed to read file: {}", e))
 }
 
-/// Write content to a file
+/// Write content to a file (validates workspace boundary)
 #[command]
-pub fn write_file(file_path: String, content: String) -> Result<(), String> {
-    fs::write(&file_path, content).map_err(|e| e.to_string())
+pub fn write_file(workspace_path: String, file_path: String, content: String) -> Result<(), String> {
+    let validated_path = validate_workspace_path(&workspace_path, &file_path)?;
+    
+    // Ensure parent directory exists
+    if let Some(parent) = validated_path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Failed to create parent directory: {}", e))?;
+    }
+    
+    fs::write(&validated_path, content).map_err(|e| format!("Failed to write file: {}", e))
 }
 
-/// Create a new file or directory
+/// Create a new file or directory (validates workspace boundary)
 #[command]
-pub fn create_file_or_dir(path: String, is_dir: bool) -> Result<(), String> {
+pub fn create_file_or_dir(workspace_path: String, path: String, is_dir: bool) -> Result<(), String> {
+    let validated_path = validate_workspace_path(&workspace_path, &path)?;
+    
     if is_dir {
-        fs::create_dir_all(&path).map_err(|e| e.to_string())
+        fs::create_dir_all(&validated_path).map_err(|e| format!("Failed to create directory: {}", e))
     } else {
         // Create parent directories if needed
-        if let Some(parent) = PathBuf::from(&path).parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        if let Some(parent) = validated_path.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("Failed to create parent directory: {}", e))?;
         }
-        fs::File::create(&path).map_err(|e| e.to_string())?;
+        fs::File::create(&validated_path).map_err(|e| format!("Failed to create file: {}", e))?;
         Ok(())
     }
 }
 
-/// Rename or move a file or directory
+/// Rename or move a file or directory (validates workspace boundary)
 #[command]
-pub fn rename_file_or_dir(old_path: String, new_path: String) -> Result<(), String> {
+pub fn rename_file_or_dir(workspace_path: String, old_path: String, new_path: String) -> Result<(), String> {
+    let validated_old = validate_workspace_path(&workspace_path, &old_path)?;
+    let validated_new = validate_workspace_path(&workspace_path, &new_path)?;
+    
     // Create parent directories for new path if needed
-    if let Some(parent) = PathBuf::from(&new_path).parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    if let Some(parent) = validated_new.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Failed to create parent directory: {}", e))?;
     }
-    fs::rename(&old_path, &new_path).map_err(|e| e.to_string())
+    fs::rename(&validated_old, &validated_new).map_err(|e| format!("Failed to rename: {}", e))
 }
 
-/// Delete a file or directory
+/// Delete a file or directory (validates workspace boundary)
 #[command]
-pub fn delete_file_or_dir(path: String, recursive: bool) -> Result<(), String> {
-    let path_buf = PathBuf::from(&path);
+pub fn delete_file_or_dir(workspace_path: String, path: String, recursive: bool) -> Result<(), String> {
+    let validated_path = validate_workspace_path(&workspace_path, &path)?;
     
-    if path_buf.is_dir() {
+    if validated_path.is_dir() {
         if recursive {
-            fs::remove_dir_all(&path_buf).map_err(|e| e.to_string())
+            fs::remove_dir_all(&validated_path).map_err(|e| format!("Failed to remove directory: {}", e))
         } else {
-            fs::remove_dir(&path_buf).map_err(|e| e.to_string())
+            fs::remove_dir(&validated_path).map_err(|e| format!("Failed to remove directory: {}", e))
         }
     } else {
-        fs::remove_file(&path_buf).map_err(|e| e.to_string())
+        fs::remove_file(&validated_path).map_err(|e| format!("Failed to remove file: {}", e))
     }
 }
 
-/// Read directory entries
+/// Read directory entries (validates workspace boundary)
 #[command]
-pub fn read_dir(dir_path: String) -> Result<Vec<serde_json::Value>, String> {
-    let path = PathBuf::from(&dir_path);
+pub fn read_dir(workspace_path: String, dir_path: String) -> Result<Vec<serde_json::Value>, String> {
+    let validated_path = validate_workspace_path(&workspace_path, &dir_path)?;
     
-    if !path.exists() {
+    if !validated_path.exists() {
         return Err("Path does not exist".to_string());
     }
     
-    let entries = fs::read_dir(&path).map_err(|e| e.to_string())?;
+    let entries = fs::read_dir(&validated_path).map_err(|e| format!("Failed to read directory: {}", e))?;
     let mut result = Vec::new();
     
     for entry in entries {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let metadata = entry.metadata().map_err(|e| e.to_string())?;
+        let entry = entry.map_err(|e| format!("Failed to read directory entry: {}", e))?;
+        let metadata = entry.metadata().map_err(|e| format!("Failed to read metadata: {}", e))?;
         let name = entry.file_name().to_string_lossy().to_string();
         
         result.push(serde_json::json!({

@@ -1,0 +1,3 @@
+# Ignore root directory files that Tauri shouldn't watch
+Cargo.toml
+Cargo.lock

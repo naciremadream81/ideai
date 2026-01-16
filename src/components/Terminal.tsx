@@ -6,7 +6,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useWorkspaceStore } from '../stores/workspace';
-import useSettingsStore from '../stores/settings';
+import { useSettingsStore } from '../stores/settings';
 
 interface TerminalLine {
   id: string;
@@ -27,7 +27,7 @@ interface TerminalTab {
 
 export default function Terminal() {
   const { workspacePath } = useWorkspaceStore();
-  const terminalShell = useSettingsStore((state) => state.terminal.shell || 'zsh');
+  const terminalShell = useSettingsStore((state: { terminal: { shell?: string } }) => state.terminal.shell || 'zsh');
   const [tabs, setTabs] = useState<TerminalTab[]>([
     {
       id: 'terminal-1',

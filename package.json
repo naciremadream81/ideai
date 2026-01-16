@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
+    "tauri:dev:manual": "echo 'Manual dev mode: Run \"yarn dev\" in Terminal 1, then \"cd src-tauri && cargo run\" in Terminal 2'",
     "tauri:build": "tauri build"
   },
   "dependencies": {

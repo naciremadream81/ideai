@@ -4,9 +4,10 @@
 
 import { create } from 'zustand';
 import type { FileNode, EditorTab, PatchSet, Workspace } from '../types/protocol';
-import { scanFiles, searchFiles, getSymbols } from '../utils/indexing';
+import { scanFiles, searchFiles as ripgrepSearch, getSymbols } from '../utils/indexing';
 import { backendClient } from '../utils/backend';
-import { loadProjectSettings, mergeSettings, type ProjectSettings } from '../utils/project-settings';
+import { loadProjectSettings, type ProjectSettings } from '../utils/project-settings';
+import { collectFilePaths } from '../utils/file-search';
 
 interface WorkspaceState {
   // Workspace
@@ -52,8 +53,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   // Initial state
   currentWorkspace: null,
   workspacePath: null,
+  projectSettings: null,
   fileTree: [],
   isLoadingTree: false,
+  allFilePaths: [],
   openTabs: [],
   activeTabId: null,
   searchResults: [],
@@ -94,7 +97,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set({ isLoadingTree: true });
     try {
       const tree = await scanFiles(workspacePath);
-      set({ fileTree: tree, isLoadingTree: false });
+      // Index all file paths for quick search
+      const allPaths = collectFilePaths(tree);
+      set({ fileTree: tree, allFilePaths: allPaths, isLoadingTree: false });
     } catch (error) {
       console.error('Failed to refresh file tree:', error);
       set({ isLoadingTree: false });
@@ -103,7 +108,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   // Open a file in the editor
   openFile: async (path: string) => {
-    const { openTabs } = get();
+    const { openTabs, workspacePath } = get();
+    if (!workspacePath) {
+      console.error('No workspace open');
+      return;
+    }
     
     // Check if already open
     const existingTab = openTabs.find((tab) => tab.path === path);
@@ -115,7 +124,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     // Read file content using Tauri command
     try {
       const { invoke } = await import('@tauri-apps/api/core');
-      const content = await invoke<string>('read_file', { filePath: path });
+      const content = await invoke<string>('read_file', { 
+        workspacePath,
+        filePath: path 
+      });
 
       const newTab: EditorTab = {
         id: `tab-${Date.now()}`,
@@ -141,13 +153,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   // Save a file
   saveFile: async (tabId: string) => {
-    const { openTabs } = get();
+    const { openTabs, workspacePath } = get();
+    if (!workspacePath) {
+      throw new Error('No workspace open');
+    }
     const tab = openTabs.find((t) => t.id === tabId);
     if (!tab || !tab.isDirty) return;
 
     try {
       const { invoke } = await import('@tauri-apps/api/core');
       await invoke('write_file', {
+        workspacePath,
         filePath: tab.path,
         content: tab.content,
       });
@@ -165,10 +181,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   // Create a file or directory
   createFile: async (parentPath: string, name: string, isDir: boolean) => {
+    const { workspacePath } = get();
+    if (!workspacePath) {
+      throw new Error('No workspace open');
+    }
     const path = `${parentPath}/${name}`;
     try {
       const { invoke } = await import('@tauri-apps/api/core');
       await invoke('create_file_or_dir', {
+        workspacePath,
         path,
         isDir,
       });
@@ -183,9 +204,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   // Rename a file or directory
   renameFile: async (oldPath: string, newPath: string) => {
+    const { workspacePath } = get();
+    if (!workspacePath) {
+      throw new Error('No workspace open');
+    }
     try {
       const { invoke } = await import('@tauri-apps/api/core');
       await invoke('rename_file_or_dir', {
+        workspacePath,
         oldPath,
         newPath,
       });
@@ -207,9 +233,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   // Delete a file or directory
   deleteFile: async (path: string, isDir: boolean) => {
+    const { workspacePath } = get();
+    if (!workspacePath) {
+      throw new Error('No workspace open');
+    }
     try {
       const { invoke } = await import('@tauri-apps/api/core');
       await invoke('delete_file_or_dir', {
+        workspacePath,
         path,
         recursive: isDir,
       });

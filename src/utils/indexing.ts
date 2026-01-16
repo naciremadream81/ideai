@@ -77,7 +77,7 @@ export function redactSensitiveContent(text: string): string {
 
   let redacted = text;
   patterns.forEach((pattern) => {
-    redacted = redacted.replace(pattern, (match, key, value) => {
+    redacted = redacted.replace(pattern, (_match, key: string) => {
       return `${key}: [REDACTED]`;
     });
   });

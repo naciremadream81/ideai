@@ -59,6 +59,7 @@ export async function loadProjectSettings(workspacePath: string): Promise<Projec
   try {
     const settingsPath = `${workspacePath}/${SETTINGS_FILENAME}`;
     const content = await invoke<string>('read_file', {
+      workspacePath,
       filePath: settingsPath,
     });
     return JSON.parse(content) as ProjectSettings;
@@ -79,6 +80,7 @@ export async function saveProjectSettings(
   const content = JSON.stringify(settings, null, 2);
   
   await invoke('write_file', {
+    workspacePath,
     filePath: settingsPath,
     content,
   });
@@ -146,6 +148,7 @@ export async function getIgnorePatterns(workspacePath: string): Promise<string[]
   try {
     const clbbignorePath = `${workspacePath}/.clbbignore`;
     const clbbignoreContent = await invoke<string>('read_file', {
+      workspacePath,
       filePath: clbbignorePath,
     });
     const clbbignoreLines = clbbignoreContent.split('\n').filter(line => {

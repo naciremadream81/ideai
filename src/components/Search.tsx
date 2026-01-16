@@ -5,7 +5,6 @@
 
 import { useState } from 'react';
 import { useWorkspaceStore } from '../stores/workspace';
-import { searchFiles } from '../utils/indexing';
 
 export default function Search() {
   const { workspacePath, search: searchInStore, searchResults } = useWorkspaceStore();

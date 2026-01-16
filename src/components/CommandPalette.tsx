@@ -4,8 +4,9 @@
  */
 
 import { useEffect, useState, useRef } from 'react';
-import { useWorkspaceStore } from '../stores/workspace';
 import { useSettingsStore } from '../stores/settings';
+import { useWorkspaceStore } from '../stores/workspace';
+import { searchFiles, type FileSearchResult } from '../utils/file-search';
 
 interface Command {
   id: string;
@@ -14,13 +15,17 @@ interface Command {
   action: () => void;
 }
 
+type PaletteMode = 'commands' | 'files';
+
 export default function CommandPalette() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [mode, setMode] = useState<PaletteMode>('commands');
   const inputRef = useRef<HTMLInputElement>(null);
-  const { openFile, workspacePath } = useWorkspaceStore();
-  const { editor, setEditorSettings } = useSettingsStore();
+  const { setEditorSettings } = useSettingsStore();
+  const editor = useSettingsStore((state: { editor: any }) => state.editor);
+  const { allFilePaths, openFile } = useWorkspaceStore();
 
   // Keyboard shortcut: Ctrl/Cmd+P
   useEffect(() => {
@@ -42,8 +47,50 @@ export default function CommandPalette() {
   useEffect(() => {
     if (isOpen && inputRef.current) {
       inputRef.current.focus();
+      setQuery('');
+      setMode('commands');
+      setSelectedIndex(0);
     }
   }, [isOpen]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const maxIndex = mode === 'commands' 
+          ? filteredCommands.length - 1 
+          : fileSearchResults.length - 1;
+        setSelectedIndex((prev) => Math.min(prev + 1, maxIndex));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSelectedIndex((prev) => Math.max(prev - 1, 0));
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (mode === 'commands' && filteredCommands[selectedIndex]) {
+          filteredCommands[selectedIndex].action();
+        } else if (mode === 'files' && fileSearchResults[selectedIndex]) {
+          openFile(fileSearchResults[selectedIndex].path);
+          setIsOpen(false);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, selectedIndex, mode]);
+
+  // File search results
+  const fileSearchResults = query.trim()
+    ? searchFiles(query, allFilePaths, 20)
+    : [];
+  
+  // Determine mode: if query starts with '>' or has file results, show files
+  const displayMode: PaletteMode = query.trim() && fileSearchResults.length > 0 
+    ? 'files' 
+    : 'commands';
 
   // Build commands
   const commands: Command[] = [

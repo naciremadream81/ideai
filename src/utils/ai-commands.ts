@@ -52,7 +52,7 @@ export function buildCommandPrompt(
   userInput: string,
   context: CommandContext
 ): string {
-  const { currentFile, selectedText, workspacePath } = context;
+  const { currentFile, selectedText } = context;
   
   let prompt = '';
   

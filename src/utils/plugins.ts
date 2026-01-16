@@ -52,7 +52,10 @@ class PluginManager {
       // Read plugin manifest
       const manifestPath = `${pluginPath}/plugin.json`;
       const { invoke } = await import('@tauri-apps/api/core');
+      // Note: Plugin paths should be within workspace, but for now we allow reading from app directory
+      // TODO: Validate plugin path is within workspace or app directory
       const manifestContent = await invoke<string>('read_file', {
+        workspacePath: pluginPath, // Use plugin directory as workspace for validation
         filePath: manifestPath,
       });
       const manifest: PluginManifest = JSON.parse(manifestContent);

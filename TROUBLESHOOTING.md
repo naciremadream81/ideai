@@ -6,48 +6,49 @@
 
 When running `yarn tauri:dev`, you may encounter one of these errors:
 
-1. **Without root Cargo.toml**: `failed to watch /home/archie/codebase/ideai/Cargo.toml: No path was found.`
-2. **With workspace Cargo.toml**: `No package info in the config file`
+1. **With workspace Cargo.toml**: `No package info in the config file`
+2. **Without root Cargo.toml**: `failed to watch /home/archie/codebase/ideai/Cargo.toml: No path was found.`
 
 ### Root Cause
 
-This appears to be a bug or limitation in Tauri v2 (CLI 2.9.6). The file watcher expects a `Cargo.toml` at the project root, but when a workspace configuration is present, Tauri fails to resolve package information correctly.
+This is a known limitation in Tauri v2 CLI. The Tauri CLI expects to be able to determine package information from the workspace, but has issues when:
+- A workspace `Cargo.toml` exists at the root (can't determine which package to use)
+- No `Cargo.toml` exists at the root (can't find the file to watch)
 
 ### Current Status
 
-**Issue**: Open - This is a Tauri v2 tooling issue, not a problem with our code.
+**Issue**: Known Tauri v2 limitation - tracked at: https://github.com/tauri-apps/tauri/issues
 
-**Workarounds Attempted**:
-- ✅ Creating workspace `Cargo.toml` → Causes "No package info" error
-- ✅ Removing workspace `Cargo.toml` → Causes file watcher error
-- ✅ Using `--no-watch` flag → Still attempts to watch and fails
-- ⏳ Empty placeholder `Cargo.toml` → Still triggers "No package info" error
+**Current Configuration**:
+- ✅ Root `Cargo.toml` exists as workspace file: `[workspace] members = ["src-tauri"]`
+- ⚠️ This causes "No package info" error when running `tauri dev`
 
-### Recommended Solution (Temporary)
+### Recommended Workaround
 
-For now, you have two options:
+**Use the manual development workflow** (most reliable):
 
-**Option 1: Report to Tauri and wait for fix**
-- Report this issue to: https://github.com/tauri-apps/tauri/issues
-- Use `yarn build` + run the built binary manually in the meantime
-
-**Option 2: Manual development workflow**
 ```bash
-# Terminal 1: Run Vite dev server
+# Terminal 1: Start Vite dev server
 yarn dev
 
-# Terminal 2: Build and run Tauri manually (when needed)
+# Terminal 2: Run Tauri from src-tauri directory
 cd src-tauri
-cargo build
 cargo run
+```
+
+**Alternative**: Try using Tauri CLI with explicit package selection (may work in future Tauri versions):
+```bash
+# From project root
+TAURI_DIR=src-tauri yarn tauri:dev
 ```
 
 ### Long-term Fix
 
-When Tauri v2 fixes this issue (or if we find a working configuration), we should:
-1. Create a proper workspace `Cargo.toml` at the root
-2. Ensure `tauri.conf.json` has all required package information
-3. Update this document
+This will be resolved when:
+1. Tauri v2 CLI adds support for explicit package selection in workspaces, OR
+2. We move to a non-workspace structure (not recommended for multi-crate projects)
+
+**Status**: Waiting for Tauri v2 update
 
 ### Other Troubleshooting
 

@@ -98,18 +98,32 @@ Before you begin, ensure you have the following installed:
 
 ## Development
 
-Run the app in development mode:
+**⚠️ Important**: Due to a known Tauri v2 workspace limitation, use the two-terminal workflow described in [DEV_WORKFLOW.md](./DEV_WORKFLOW.md).
+
+### Quick Start (Two Terminals)
+
+```bash
+# Terminal 1: Frontend dev server
+yarn dev
+
+# Terminal 2: Tauri backend
+cd src-tauri && cargo run
+```
+
+This approach:
+- ✅ Hot-reloads frontend changes automatically (Vite)
+- ✅ Allows backend changes (restart Terminal 2)
+- ✅ Bypasses Tauri CLI workspace limitations
+
+**See [DEV_WORKFLOW.md](./DEV_WORKFLOW.md) for detailed instructions.**
+
+### Alternative: Try Single Command
 
 ```bash
 yarn tauri:dev
-# or
-npm run tauri:dev
 ```
 
-This will:
-- Start the Vite dev server on `http://localhost:1420`
-- Build and run the Tauri app
-- Enable hot-reload for frontend changes
+If this works for you, great! If you see "No package info in the config file" errors, use the two-terminal workflow above.
 
 ## Building
 
@@ -253,7 +267,7 @@ cursor-desktop-ide/
 
 ### "No package info in the config file" error
 
-If you encounter this error when running `yarn tauri:dev`, see [TROUBLESHOOTING.md](./TROUBLESHOOTING.md) for workarounds. This is a known issue with Tauri v2 and workspace configurations.
+This is a known Tauri v2 workspace limitation. **Solution**: Use the two-terminal development workflow described in [DEV_WORKFLOW.md](./DEV_WORKFLOW.md). See [TROUBLESHOOTING.md](./TROUBLESHOOTING.md) for more details.
 
 ### Frontend build fails
 

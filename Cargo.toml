@@ -1,6 +1,6 @@
-[package]
-name = "cursor-ide-placeholder"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
+# Minimal workspace Cargo.toml for Tauri v2
+# This satisfies Tauri's requirement for a root Cargo.toml while
+# keeping the actual package in src-tauri/
+[workspace]
+members = ["src-tauri"]
+resolver = "2"

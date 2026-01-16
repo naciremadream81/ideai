@@ -5,8 +5,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useAIStore } from '../stores/ai';
-import { useWorkspaceStore } from '../stores/workspace';
-import { parseSlashCommand, getAvailableCommands } from '../utils/ai-commands';
+import { getAvailableCommands } from '../utils/ai-commands';
 
 export default function AIPanel() {
   const {
@@ -33,14 +32,8 @@ export default function AIPanel() {
     const message = input.trim();
     setInput('');
     
-    // Check for slash command
-    const { command } = parseSlashCommand(message);
-    if (command) {
-      // Slash command will be handled by sendMessage
-      await sendMessage(message, { hasSlashCommand: true });
-    } else {
-      await sendMessage(message);
-    }
+    // Send message (slash commands are handled inside sendMessage)
+    await sendMessage(message);
   };
 
   // Show command hints when user types "/"

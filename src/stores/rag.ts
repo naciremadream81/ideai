@@ -34,14 +34,17 @@ export const useRAGStore = create<RAGState>((set, get) => ({
   indexWorkspace: async (workspacePath: string, filePaths: string[]) => {
     set({ isIndexing: true, indexingProgress: { current: 0, total: filePaths.length } });
     
-    const { readFile } = await import('@tauri-apps/api/core');
+    const { invoke } = await import('@tauri-apps/api/core');
     
     try {
       for (let i = 0; i < filePaths.length; i++) {
         const filePath = filePaths[i];
         
         try {
-          const content = await readFile<string>(filePath);
+          const content = await invoke<string>('read_file', {
+            workspacePath,
+            filePath,
+          });
           await get().indexFile(workspacePath, filePath, content);
           
           set((state) => {

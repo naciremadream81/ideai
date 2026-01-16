@@ -166,6 +166,42 @@ export default function Settings() {
                 <option value="light">Light</option>
               </select>
             </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Auto Save</label>
+              <select
+                value={editor.autoSave}
+                onChange={(e) =>
+                  setEditorSettings({ autoSave: e.target.value as 'off' | 'afterDelay' | 'onFocusChange' | 'onWindowChange' })
+                }
+                className="w-full px-3 py-2 bg-ide-editor border border-ide-border rounded text-ide-text"
+              >
+                <option value="off">Off</option>
+                <option value="afterDelay">After Delay</option>
+                <option value="onFocusChange">On Focus Change</option>
+                <option value="onWindowChange">On Window Change</option>
+              </select>
+              <p className="text-xs text-ide-text-dim mt-1">
+                {editor.autoSave === 'off' && 'Manual save (Ctrl/Cmd+S)'}
+                {editor.autoSave === 'afterDelay' && `Saves ${editor.autoSaveDelay}ms after last edit`}
+                {editor.autoSave === 'onFocusChange' && 'Saves when editor loses focus'}
+                {editor.autoSave === 'onWindowChange' && 'Saves when switching tabs'}
+              </p>
+              {editor.autoSave === 'afterDelay' && (
+                <div className="mt-2">
+                  <label className="block text-xs text-ide-text-dim mb-1">Delay (ms)</label>
+                  <input
+                    type="number"
+                    min="100"
+                    max="10000"
+                    step="100"
+                    value={editor.autoSaveDelay}
+                    onChange={(e) => setEditorSettings({ autoSaveDelay: parseInt(e.target.value) || 1000 })}
+                    className="w-full px-3 py-2 bg-ide-editor border border-ide-border rounded text-ide-text text-sm"
+                  />
+                </div>
+              )}
+            </div>
           </div>
         )}
 
