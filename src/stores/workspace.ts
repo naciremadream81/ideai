@@ -18,6 +18,7 @@ interface WorkspaceState {
   // File tree
   fileTree: FileNode[];
   isLoadingTree: boolean;
+  allFilePaths: string[]; // Indexed file paths for quick search
   
   // Editor
   openTabs: EditorTab[];
@@ -307,7 +308,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
 
     try {
-      const results = await searchFiles(query, workspacePath);
+      const results = await ripgrepSearch(query, workspacePath);
       set({ searchResults: results });
     } catch (error) {
       console.error('Search failed:', error);
