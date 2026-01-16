@@ -1,0 +1,25 @@
+# Cursor IDE Ignore File
+# Patterns to ignore when indexing and searching
+# Similar to .gitignore syntax
+
+# Dependencies
+node_modules/
+vendor/
+target/
+dist/
+build/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and temp files
+*.log
+*.tmp
+*.cache

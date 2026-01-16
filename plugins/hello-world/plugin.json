@@ -1,0 +1,8 @@
+{
+  "name": "Hello World",
+  "version": "1.0.0",
+  "description": "A simple example plugin that adds a sidebar panel",
+  "main": "index.ts",
+  "author": "Cursor IDE",
+  "license": "MIT"
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.cursor-ide.app/project-config/v1",
+  "editor": {
+    "tabSize": 2,
+    "wordWrap": true,
+    "fontSize": 14
+  },
+  "ai": {
+    "enabled": true,
+    "provider": "ollama",
+    "model": "llama3"
+  },
+  "indexing": {
+    "enabled": true,
+    "chunkSize": 100,
+    "excludedPatterns": [
+      "node_modules/**",
+      "*.min.js",
+      "dist/**"
+    ]
+  },
+  "git": {
+    "autoStage": false,
+    "defaultBranch": "main"
+  },
+  "ignore": {
+    "patterns": [
+      "*.log",
+      ".cache/**"
+    ]
+  }
+}
